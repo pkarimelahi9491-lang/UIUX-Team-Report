@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Catalog Generator — Preview</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0f0f23;--surface:#1a1a2e;--surface2:#252540;--text:#e0e0e0;--muted:#8888aa;--primary:#4263eb;--primary-light:#748ffc;--accent:#20c997;--pink:#f06595;--purple:#9775fa;--orange:#ff922b}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--surface2);border-radius:3px}
+.glass{background:rgba(255,255,255,.05);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:12px}
+.text-gradient{background:linear-gradient(135deg,#748ffc,#4263eb,#3b5bdb);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.animate{animation:fadeUp .6s ease-out both}.animate-d1{animation-delay:.1s}.animate-d2{animation-delay:.2s}.animate-d3{animation-delay:.3s}.animate-d4{animation-delay:.4s}
+.progress-bar{background:linear-gradient(90deg,#4263eb,#748ffc,#4263eb);background-size:200% 100%;animation:shimmer 1.5s ease infinite;border-radius:6px}
+.header{position:fixed;top:0;left:0;right:0;z-index:100;height:48px;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(15,15,35,.9);backdrop-filter:blur(20px)}
+.header .logo{display:flex;align-items:center;gap:8px}.header .logo-icon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#4263eb,#748ffc);display:flex;align-items:center;justify-content:center;font-size:14px;color:white;font-weight:700}
+.header .logo span{font-weight:600;font-size:13px}.header .nav{display:flex;gap:2px;margin-left:32px}
+.header .nav button{padding:6px 12px;border:none;background:none;color:var(--muted);font-size:12px;border-radius:6px;cursor:pointer;transition:all .2s}.header .nav button.active{background:rgba(66,99,235,.2);color:#748ffc}.header .nav button:hover{color:white}
+.header .status{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:var(--accent)}.header .status .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.layout{display:flex;margin-top:48px;min-height:calc(100vh - 48px)}
+.sidebar{width:220px;border-right:1px solid rgba(255,255,255,.06);padding:12px;flex-shrink:0;overflow-y:auto}
+.sidebar button{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;border:none;background:none;color:var(--muted);font-size:13px;border-radius:8px;cursor:pointer;transition:all .15s;text-align:left}.sidebar button:hover{background:rgba(255,255,255,.04);color:white}.sidebar button.active{background:rgba(66,99,235,.15);color:#748ffc}
+.sidebar button .icon{width:18px;display:flex;justify-content:center;font-size:14px}
+.main{flex:1;overflow-y:auto;padding:32px}
+.page{display:none;animation:fadeUp .4s ease-out}.page.active{display:block}
+.section-title{font-size:20px;font-weight:700;margin-bottom:6px}.section-sub{font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5}
+/* Preview pages */
+.preview-layout{display:flex;gap:24px}.preview-main{flex:1}.preview-sidebar{width:180px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;max-height:600px;overflow-y:auto}
+.preview-page{aspect-ratio:4/3;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 4px 20px rgba(0,0,0,.3);transition:all .2s}.preview-page .inner{width:100%;height:100%;position:relative;display:flex;flex-direction:column;justify-content:center;padding:32px}
+.preview-page.hero .inner,.preview-page.cta .inner{align-items:center;text-align:center}
+.preview-page h2{font-size:28px;font-weight:700;margin-bottom:8px;line-height:1.2}.preview-page.hero h2{color:white;font-size:36px}
+.preview-page p{font-size:14px;opacity:.8;line-height:1.6}.preview-page.hero p{color:rgba(255,255,255,.8);font-size:16px;max-width:400px}
+.preview-page .cta-btn{display:inline-block;padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600;margin-top:16px;border:none;cursor:pointer}
+.preview-page .badge{font-size:10px;text-transform:uppercase;letter-spacing:2px;font-weight:600;margin-bottom:12px}
+.thumb{border-radius:8px;overflow:hidden;aspect-ratio:4/3;position:relative;cursor:pointer;transition:all .2s;border:2px solid transparent}.thumb.selected{border-color:var(--primary)}.thumb .inner{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);padding:4px}.thumb .label{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.7);padding:3px 6px;font-size:9px;color:var(--muted);text-align:center}
+/* Editor */
+.editor-canvas-wrap{max-width:800px;margin:0 auto}.editor-canvas{aspect-ratio:4/3;border-radius:12px;overflow:hidden;position:relative;box-shadow:0 4px 30px rgba(0,0,0,.3);background:white}.editor-el{position:absolute;cursor:pointer;transition:outline .15s;white-space:pre-line}.editor-el:hover,.editor-el.selected{outline:2px solid var(--primary);outline-offset:2px}
+.props-panel{position:fixed;right:0;top:48px;width:280px;height:calc(100vh - 48px);background:var(--surface);border-left:1px solid rgba(255,255,255,.06);padding:16px;overflow-y:auto;z-index:50}
+.props-panel h3{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px}
+.prop-group{margin-bottom:16px}.prop-group label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+.prop-group input,.prop-group select,.prop-group textarea{width:100%;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:white;font-size:12px;font-family:inherit;outline:none;transition:border-color .2s}.prop-group input:focus,.prop-group select:focus,.prop-group textarea:focus{border-color:var(--primary)}
+.cmd-bar{position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(15,15,35,.95);backdrop-filter:blur(20px);border-top:1px solid rgba(255,255,255,.06);padding:12px 16px}
+.cmd-bar-inner{max-width:700px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.cmd-bar .ai-icon{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#4263eb,#748ffc);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.cmd-bar input{flex:1;padding:10px 14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;color:white;font-size:13px;font-family:inherit;outline:none}.cmd-bar input:focus{border-color:var(--primary)}.cmd-bar input::placeholder{color:#555}
+.cmd-bar .send-btn{width:36px;height:36px;border:none;border-radius:10px;background:var(--primary);color:white;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cmd-suggestions{display:flex;gap:6px;flex-wrap:wrap;max-width:700px;margin:6px auto 0}.cmd-suggestions button{padding:4px 10px;border:none;background:rgba(255,255,255,.03);color:var(--muted);border-radius:20px;font-size:11px;cursor:pointer;transition:all .2s;font-family:inherit}.cmd-suggestions button:hover{background:rgba(255,255,255,.06);color:white}
+/* Review */
+.review-score{display:flex;align-items:center;gap:24px;padding:24px}.score-ring{width:96px;height:96px;position:relative}.score-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.score-ring .value{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
+.check-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,.02);border-radius:8px}.check-item .check-info{flex:1}.check-item .check-info h4{font-size:13px;font-weight:600}.check-item .check-info p{font-size:11px;color:var(--muted)}
+.suggestion{padding:14px;border:1px solid rgba(255,255,255,.04);border-radius:12px;background:rgba(255,255,255,.02)}.suggestion .sug-header{display:flex;align-items:center;gap:8px;margin-bottom:6px}.suggestion .sug-tag{font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--muted);text-transform:capitalize}.suggestion .sug-severity{font-size:10px;text-transform:capitalize;font-weight:600}.suggestion .sug-msg{font-size:13px;color:#ccc;line-height:1.5}.suggestion .fix-btn{margin-top:8px;padding:6px 12px;border:none;background:rgba(66,99,235,.2);color:#748ffc;border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit}
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:16px}.stat-card{text-align:center;padding:14px;background:rgba(255,255,255,.03);border-radius:10px}.stat-card .stat-val{font-size:24px;font-weight:700;color:var(--accent)}.stat-card .stat-label{font-size:11px;color:var(--muted);margin-top:2px}
+.page-actions{display:flex;justify-content:center;gap:8px;margin-top:16px}.page-actions button{display:flex;align-items:center;gap:6px;padding:8px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit}.page-actions button:hover{background:rgba(255,255,255,.06);color:white}
+/* Data flow indicator */
+.data-flow{display:flex;align-items:center;gap:8px;padding:12px 16px;background:rgba(66,99,235,.08);border:1px solid rgba(66,99,235,.15);border-radius:10px;margin-bottom:16px;font-size:12px;color:var(--primary-light)}
+.data-flow .arrow{color:var(--muted);font-size:14px}
+/* Settings */
+.settings-expand{display:none;padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.04);padding-top:12px}
+.settings-expand.open{display:block}
+/* Brief collapsible sections */
+.brief-section-header{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;user-select:none}
+.brief-section-header .info{flex:1}.brief-section-header .info h3{font-size:14px;font-weight:600}.brief-section-header .info p{font-size:11px;color:var(--muted);margin-top:2px}
+.brief-section-header>span{transition:transform .2s}.brief-section-header.open>span{transform:rotate(180deg)}
+.brief-items{display:none}.brief-items.open{display:block}
+/* Toasts */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{padding:12px 16px;background:var(--surface2);border:1px solid rgba(255,255,255,.1);border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:fadeUp .3s ease-out;max-width:320px}
+/* Upload */
+.drop-zone{border:2px dashed rgba(255,255,255,.15);border-radius:16px;padding:48px 24px;text-align:center;cursor:pointer;transition:all .2s}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--primary);background:rgba(66,99,235,.06)}
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:16px}
+.asset-card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;overflow:hidden;position:relative}
+.asset-card img{width:100%;height:110px;object-fit:cover;background:var(--surface2);display:block}
+.asset-card .meta{padding:8px 10px;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.asset-card .rm{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:6px;border:none;background:rgba(0,0,0,.6);color:white;cursor:pointer;font-size:12px}
+/* Brand */
+.swatch-row{display:flex;gap:12px;flex-wrap:wrap}
+.swatch{width:72px;text-align:center;font-size:10px;color:var(--muted)}
+.swatch input{width:100%;height:44px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:none;cursor:pointer;padding:0}
+.style-chip{padding:8px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit;transition:all .2s}
+.style-chip.active{border-color:var(--primary);background:rgba(66,99,235,.15);color:#748ffc}
+.suggestion.sev-fixed{opacity:.55}.suggestion.sev-fixed .sug-msg{text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo"><div class="logo-icon">AI</div><span>AI Catalog Generator</span></div>
+  <div class="nav">
+    <button onclick="showPage('home')" class="active" id="nav-home">Home</button>
+    <button onclick="showPage('brief')" id="nav-brief">Brief</button>
+    <button onclick="showPage('brand')" id="nav-brand">Brand</button>
+    <button onclick="showPage('generate')" id="nav-generate">Generate</button>
+    <button onclick="showPage('preview')" id="nav-preview">Preview</button>
+    <button onclick="showPage('editor')" id="nav-editor">Editor</button>
+    <button onclick="showPage('review')" id="nav-review">Review</button>
+    <button onclick="showPage('settings')" id="nav-settings">Settings</button>
+  </div>
+  <div class="status"><div class="dot"></div>AI Ready</div>
+</div>
+<div class="layout">
+  <div class="sidebar">
+    <button class="active" onclick="showPage('home')" id="sb-home"><span class="icon">🏠</span> Dashboard</button>
+    <button onclick="showPage('upload')" id="sb-upload"><span class="icon">📤</span> Upload Assets</button>
+    <button onclick="showPage('brief')" id="sb-brief"><span class="icon">📝</span> Product Brief</button>
+    <button onclick="showPage('brand')" id="sb-brand"><span class="icon">🎨</span> Brand Guidelines</button>
+    <button onclick="showPage('generate')" id="sb-generate"><span class="icon">⚡</span> Generate</button>
+    <button onclick="showPage('preview')" id="sb-preview"><span class="icon">👁</span> Preview <span style="margin-left:auto;font-size:10px;opacity:.5">›</span></button>
+    <button onclick="showPage('editor')" id="sb-editor"><span class="icon">✏️</span> Editor <span style="margin-left:auto;font-size:10px;opacity:.5">›</span></button>
+    <button onclick="showPage('review')" id="sb-review"><span class="icon">🤖</span> AI Review <span style="margin-left:auto;font-size:10px;opacity:.5">›</span></button>
+    <button onclick="showPage('settings')" id="sb-settings"><span class="icon">⚙️</span> API Settings</button>
+  </div>
+  <div class="main">
+    <!-- HOME -->
+    <div class="page active" id="page-home">
+      <div class="animate" style="max-width:700px;margin-bottom:48px">
+        <h1 style="font-size:44px;font-weight:800;line-height:1.1;margin-bottom:16px">Give AI your product data.<br><span class="text-gradient">Get a complete catalog.</span></h1>
+        <p style="font-size:17px;color:var(--muted);line-height:1.6;margin-bottom:32px">Upload product images, specs, and brand guidelines. AI reads your brief, understands features &amp; benefits, then designs pages automatically — one page per feature.</p>
+        <button onclick="showPage('upload')" style="padding:14px 32px;border:none;border-radius:12px;background:linear-gradient(135deg,#4263eb,#3b5bdb);color:white;font-size:16px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .3s" onmouseover="this.style.boxShadow='0 0 30px rgba(66,99,235,.4)'" onmouseout="this.style.boxShadow='none'">✨ Create AI Catalog →</button>
+      </div>
+      <div class="animate animate-d2" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:48px">
+        <div class="glass" style="padding:16px;text-align:center"><div style="font-size:20px;margin-bottom:6px">📤</div><div style="font-size:12px;font-weight:600">Upload</div><div style="font-size:10px;color:var(--muted)">Your brief</div></div>
+        <div class="glass" style="padding:16px;text-align:center"><div style="font-size:20px;margin-bottom:6px">🧠</div><div style="font-size:12px;font-weight:600">AI Reads</div><div style="font-size:10px;color:var(--muted)">Features & benefits</div></div>
+        <div class="glass" style="padding:16px;text-align:center"><div style="font-size:20px;margin-bottom:6px">🎨</div><div style="font-size:12px;font-weight:600">AI Designs</div><div style="font-size:10px;color:var(--muted)">One page per feature</div></div>
+        <div class="glass" style="padding:16px;text-align:center"><div style="font-size:20px;margin-bottom:6px">🖼</div><div style="font-size:12px;font-weight:600">AI Generates</div><div style="font-size:10px;color:var(--muted)">Product-specific visuals</div></div>
+        <div class="glass" style="padding:16px;text-align:center"><div style="font-size:20px;margin-bottom:6px">🚀</div><div style="font-size:12px;font-weight:600">Publish</div><div style="font-size:10px;color:var(--muted)">Interactive catalog</div></div>
+      </div>
+      <h2 class="section-title animate animate-d3">Not a PDF editor. <span style="color:var(--muted)">An AI catalog factory.</span></h2>
+      <p class="section-sub animate animate-d3">You provide the brief. AI builds the entire catalog — one page per feature, one page per benefit, with visuals that tell the story.</p>
+      <div class="animate animate-d4" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+        <div class="glass" style="padding:20px"><div style="font-size:24px;margin-bottom:10px">⚡</div><h3 style="font-size:15px;margin-bottom:6px">Feature → Benefit → Visual</h3><p style="font-size:12px;color:var(--muted);line-height:1.5">AI maps each feature to its benefit, then generates a visual concept that communicates the benefit story.</p></div>
+        <div class="glass" style="padding:20px"><div style="font-size:24px;margin-bottom:10px">📐</div><h3 style="font-size:15px;margin-bottom:6px">Auto Page Planning</h3><p style="font-size:12px;color:var(--muted);line-height:1.5">4 features = 4 feature pages + hero + specs + CTA. Page count adapts to YOUR data.</p></div>
+        <div class="glass" style="padding:20px"><div style="font-size:24px;margin-bottom:10px">💬</div><h3 style="font-size:15px;margin-bottom:6px">AI Command Bar</h3><p style="font-size:12px;color:var(--muted);line-height:1.5">"Make this page more premium" — AI executes directly on the canvas.</p></div>
+      </div>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="page" id="page-upload">
+      <h2 class="section-title">Upload Product Assets</h2>
+      <p class="section-sub">Drop product images, renders, cutouts, PDFs, and spec sheets. Files stay in your browser — nothing is uploaded.</p>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div style="font-size:36px;margin-bottom:10px">📤</div>
+        <div style="font-weight:600;margin-bottom:6px">Drag &amp; drop files here</div>
+        <div style="font-size:12px;color:var(--muted)">Images, renders, PDF, Excel/CSV, Word — or click to browse</div>
+        <input type="file" id="file-input" multiple accept="image/*,.pdf,.csv,.xlsx,.xls,.doc,.docx" style="display:none">
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px">
+        <span id="asset-count" style="font-size:13px;color:var(--muted)">0 assets</span>
+        <button onclick="showPage('brief')" style="padding:10px 24px;border:none;border-radius:10px;background:var(--primary);color:white;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Continue to Brief →</button>
+      </div>
+      <div class="asset-grid" id="asset-grid"></div>
+    </div>
+
+    <!-- BRAND -->
+    <div class="page" id="page-brand">
+      <h2 class="section-title">Brand Guidelines</h2>
+      <p class="section-sub">AI applies these rules to every generated page, visual, and headline. Colors take effect immediately.</p>
+      <div class="glass" style="padding:20px;max-width:640px;margin-bottom:16px">
+        <h4 style="font-size:13px;margin-bottom:12px;color:var(--muted)">Brand Colors</h4>
+        <div class="swatch-row">
+          <div class="swatch"><input type="color" id="brand-primary" value="#4263eb">Primary</div>
+          <div class="swatch"><input type="color" id="brand-secondary" value="#748ffc">Secondary</div>
+          <div class="swatch"><input type="color" id="brand-accent" value="#20c997">Accent</div>
+        </div>
+      </div>
+      <div class="glass" style="padding:20px;max-width:640px;margin-bottom:16px">
+        <h4 style="font-size:13px;margin-bottom:12px;color:var(--muted)">Typography &amp; Tone</h4>
+        <div style="display:flex;gap:12px;margin-bottom:16px">
+          <div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Heading Font</label><select id="brand-font" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px"><option>Inter</option><option>Poppins</option><option>Montserrat</option><option>Playfair Display</option><option>Segoe UI</option></select></div>
+          <div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Tone of Voice</label><select id="brand-tone" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px"><option>Premium</option><option>Friendly</option><option>Technical</option><option>Bold</option></select></div>
+        </div>
+        <h4 style="font-size:13px;margin-bottom:10px;color:var(--muted)">Visual Style</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="style-chips">
+          <button class="style-chip active" onclick="pickChip(this)">Modern</button>
+          <button class="style-chip" onclick="pickChip(this)">Premium</button>
+          <button class="style-chip" onclick="pickChip(this)">Minimal</button>
+          <button class="style-chip" onclick="pickChip(this)">Commercial</button>
+          <button class="style-chip" onclick="pickChip(this)">Technical</button>
+        </div>
+      </div>
+      <div class="glass" style="padding:20px;max-width:640px;margin-bottom:16px">
+        <h4 style="font-size:13px;margin-bottom:12px;color:var(--muted)">Logo</h4>
+        <div style="display:flex;align-items:center;gap:16px">
+          <div id="logo-preview" style="width:64px;height:64px;border-radius:12px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);overflow:hidden;flex-shrink:0">Logo</div>
+          <button onclick="document.getElementById('logo-input').click()" style="padding:8px 16px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit">Upload logo</button>
+          <input type="file" id="logo-input" accept="image/*" style="display:none">
+        </div>
+      </div>
+      <button onclick="saveBrand()" style="padding:10px 24px;border:none;border-radius:10px;background:var(--primary);color:white;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">💾 Save Brand Guidelines</button>
+    </div>
+
+    <!-- BRIEF -->
+    <div class="page" id="page-brief">
+      <h2 class="section-title">Product Brief</h2>
+      <p class="section-sub">This data drives everything. AI reads your features, benefits, and specs to build each page.</p>
+      <div class="data-flow">📤 Your Brief → 🧠 AI Analysis → 📐 Page Plan → 🎨 Visual Concepts → 🖼 Generated Pages</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px" id="product-tabs">
+        <button onclick="switchProduct('x200')" id="tab-x200" style="padding:6px 16px;border-radius:8px;border:1px solid rgba(66,99,235,.3);background:rgba(66,99,235,.15);color:#748ffc;font-size:12px;cursor:pointer;font-family:inherit">SNOVA X200</button>
+        <button onclick="switchProduct('r500')" id="tab-r500" style="padding:6px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03);color:var(--muted);font-size:12px;cursor:pointer;font-family:inherit">SNOVA R500</button>
+      </div>
+      <div class="glass" id="brief-summary" style="padding:12px 16px;display:flex;gap:24px;font-size:13px;margin-bottom:20px"></div>
+      <div style="margin-bottom:16px" id="brief-features-wrap">
+        <div class="brief-section-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')"><div class="num" style="background:rgba(66,99,235,.2);color:#748ffc">⚡</div><div class="info"><h3>Product Features</h3><p>4 items — each becomes a page</p></div><span style="color:var(--muted)">▾</span></div>
+        <div class="brief-items open" style="padding:12px 16px;display:block">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><div class="num-badge" style="background:rgba(66,99,235,.2);color:#748ffc;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">1</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Inverter Motor</div><div style="font-size:12px;color:var(--muted)">High-efficiency inverter motor with optimized energy consumption</div></div><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(32,201,151,.15);color:var(--accent)">→ Lower Energy</div></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><div class="num-badge" style="background:rgba(66,99,235,.2);color:#748ffc;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">2</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Steam Wash</div><div style="font-size:12px;color:var(--muted)">Advanced steam technology for deeper cleaning and hygiene</div></div><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(32,201,151,.15);color:var(--accent)">→ Better Stains</div></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><div class="num-badge" style="background:rgba(66,99,235,.2);color:#748ffc;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">3</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Large Capacity</div><div style="font-size:12px;color:var(--muted)">10kg drum capacity suitable for large families</div></div><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(32,201,151,.15);color:var(--accent)">→ For Families</div></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><div class="num-badge" style="background:rgba(66,99,235,.2);color:#748ffc;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700">4</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Smart Control</div><div style="font-size:12px;color:var(--muted)">WiFi-connected app control for remote operation</div></div><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(32,201,151,.15);color:var(--accent)">→ Easier Control</div></div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px" id="brief-benefits-wrap">
+        <div class="brief-section-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')"><div class="num" style="background:rgba(240,101,149,.2);color:var(--pink)">❤️</div><div class="info"><h3>Product Benefits</h3><p>4 items — mapped to features</p></div><span style="color:var(--muted)">▾</span></div>
+        <div class="brief-items open" style="padding:12px 16px;display:block">
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(240,101,149,.15);color:var(--pink);width:20px;text-align:center">1</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Lower energy consumption</div><div style="font-size:12px;color:var(--muted)">Reduces electricity usage while maintaining washing performance</div></div><div style="font-size:10px;color:var(--muted)">← Inverter Motor</div></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(240,101,149,.15);color:var(--pink);width:20px;text-align:center">2</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Better stain removal</div><div style="font-size:12px;color:var(--muted)">Steam technology eliminates common household stains</div></div><div style="font-size:10px;color:var(--muted)">← Steam Wash</div></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04)"><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(240,101,149,.15);color:var(--pink);width:20px;text-align:center">3</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Suitable for large families</div><div style="font-size:12px;color:var(--muted)">10kg capacity handles large loads in fewer cycles</div></div><div style="font-size:10px;color:var(--muted)">← Large Capacity</div></div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 0"><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(240,101,149,.15);color:var(--pink);width:20px;text-align:center">4</div><div style="flex:1"><div style="font-size:13px;font-weight:600">Easier control</div><div style="font-size:12px;color:var(--muted)">Monitor and control wash cycles from your phone</div></div><div style="font-size:10px;color:var(--muted)">← Smart Control</div></div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px" id="brief-specs-wrap">
+        <div class="brief-section-header" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')"><div class="num" style="background:rgba(32,201,151,.2);color:var(--accent)">📊</div><div class="info"><h3>Technical Specifications</h3><p>6 specifications</p></div><span style="color:var(--muted)">▾</span></div>
+        <div class="brief-items" style="padding:12px 16px">
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--muted);font-size:13px">Dimensions</span><span style="font-size:13px;font-weight:500">85 × 60 × 60 cm</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--muted);font-size:13px">Capacity</span><span style="font-size:13px;font-weight:500">10 kg</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--muted);font-size:13px">Energy Rating</span><span style="font-size:13px;font-weight:500">A+++</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--muted);font-size:13px">Spin Speed</span><span style="font-size:13px;font-weight:500">1400 RPM</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:var(--muted);font-size:13px">Color</span><span style="font-size:13px;font-weight:500">White / Silver</span></div>
+          <div style="display:flex;justify-content:space-between;padding:8px 0"><span style="color:var(--muted);font-size:13px">Warranty</span><span style="font-size:13px;font-weight:500">5 years</span></div>
+        </div>
+      </div>
+      <div style="text-align:right"><button onclick="showPage('generate')" style="padding:10px 24px;border:none;border-radius:10px;background:var(--primary);color:white;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">Continue to Generate →</button></div>
+    </div>
+
+    <!-- GENERATE -->
+    <div class="page" id="page-generate">
+      <h2 class="section-title" style="text-align:center">Generate from Your Brief</h2>
+      <p class="section-sub" style="text-align:center">AI reads your features, benefits, and specs — then builds pages for each one.</p>
+      <div class="data-flow" id="gen-flow" style="max-width:600px;margin:0 auto 24px">📝 Brief (4 features, 4 benefits, 6 specs) → 🧠 AI Analysis → 📐 8 Pages → 🎨 8 Visuals → 📄 Final Catalog</div>
+      <div class="glass" style="padding:16px;max-width:600px;margin:0 auto 24px">
+        <h4 style="font-size:13px;margin-bottom:10px;color:var(--muted)">AI Page Plan (auto-generated from your brief):</h4>
+        <div id="page-plan-rows" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="gen-btn" style="text-align:center;padding:20px 0"><button onclick="startGeneration()" style="padding:16px 48px;border:none;border-radius:16px;background:linear-gradient(135deg,#4263eb,#3b5bdb);color:white;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .3s">✨ Generate Catalog from Brief</button></div>
+      <div id="gen-progress" style="display:none;max-width:600px;margin:0 auto">
+        <div class="glass" style="padding:20px;margin-bottom:16px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px"><span style="font-weight:600">Generating from your brief...</span><span id="gen-pct" style="color:var(--muted);font-size:13px">0%</span></div>
+          <div style="height:6px;background:rgba(255,255,255,.06);border-radius:6px;overflow:hidden"><div id="gen-bar" class="progress-bar" style="height:100%;width:0%;transition:width .5s"></div></div>
+          <p id="gen-msg" style="font-size:12px;color:var(--muted);margin-top:8px">Initializing...</p>
+        </div>
+        <div class="glass" style="padding:16px"><div id="progress-steps" style="display:flex;flex-direction:column;gap:4px"></div></div>
+        <div id="gen-complete" style="display:none;margin-top:16px">
+          <div class="glass" style="padding:20px;border:1px solid rgba(32,201,151,.2)">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><div style="width:40px;height:40px;border-radius:12px;background:rgba(32,201,151,.15);display:flex;align-items:center;justify-content:center;font-size:18px">✅</div><div><h3 style="color:var(--accent)">Catalog Generated from Your Brief</h3><p id="gen-done-sub" style="font-size:12px;color:var(--muted)">8 pages built from 4 features + 4 benefits + 6 specs</p></div></div>
+            <div class="stats-row" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">
+              <div class="stat-card" style="text-align:center;padding:14px;background:rgba(255,255,255,.03);border-radius:10px"><div class="stat-val" id="stat-pages" style="font-size:24px;font-weight:700;color:var(--accent)">8</div><div style="font-size:11px;color:var(--muted)">Pages</div></div>
+              <div class="stat-card" style="text-align:center;padding:14px;background:rgba(255,255,255,.03);border-radius:10px"><div class="stat-val" id="stat-visuals" style="font-size:24px;font-weight:700;color:var(--accent)">8</div><div style="font-size:11px;color:var(--muted)">Visuals</div></div>
+              <div class="stat-card" style="text-align:center;padding:14px;background:rgba(255,255,255,.03);border-radius:10px"><div class="stat-val" id="stat-features" style="font-size:24px;font-weight:700;color:var(--accent)">4</div><div style="font-size:11px;color:var(--muted)">Features</div></div>
+              <div class="stat-card" style="text-align:center;padding:14px;background:rgba(255,255,255,.03);border-radius:10px"><div class="stat-val" id="stat-benefits" style="font-size:24px;font-weight:700;color:var(--accent)">4</div><div style="font-size:11px;color:var(--muted)">Benefits</div></div>
+              <div class="stat-card" style="text-align:center;padding:14px;background:rgba(255,255,255,.03);border-radius:10px"><div class="stat-val" id="stat-cta" style="font-size:24px;font-weight:700;color:var(--accent)">1</div><div style="font-size:11px;color:var(--muted)">CTA</div></div>
+            </div>
+            <div style="text-align:center;margin-top:16px"><button onclick="showPage('preview')" style="padding:10px 24px;border:none;border-radius:10px;background:var(--accent);color:white;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit">View Your Catalog →</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="page" id="page-preview">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+        <div><h2 class="section-title" id="preview-title" style="margin-bottom:2px">SNOVA X200 — From Your Brief</h2><p id="preview-sub" style="font-size:13px;color:var(--muted)">7 pages built from 4 features + 4 benefits + 6 specs</p></div>
+        <div style="display:flex;gap:8px"><button onclick="exportCatalog()" style="padding:8px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit">📥 Export</button><button onclick="shareCatalog()" style="padding:8px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit">🔗 Share</button></div>
+      </div>
+      <div class="preview-layout">
+        <div class="preview-main">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <button onclick="prevPreviewPage()" style="padding:6px 10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;cursor:pointer;font-size:14px">‹</button>
+            <span id="preview-page-num" style="font-size:13px;color:var(--muted)">Page 1 of 8</span>
+            <button onclick="nextPreviewPage()" style="padding:6px 10px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;cursor:pointer;font-size:14px">›</button>
+          </div>
+          <div id="preview-display" class="preview-page hero" style="width:100%;background:linear-gradient(135deg,#4263eb,#364fc7)"><div class="inner" id="preview-inner"></div></div>
+          <div style="text-align:center;margin-top:10px"><span id="preview-type" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:4px 12px;background:rgba(255,255,255,.03);border-radius:20px">hero</span></div>
+        </div>
+        <div class="preview-sidebar" id="preview-thumbs"></div>
+      </div>
+    </div>
+
+    <!-- EDITOR -->
+    <div class="page" id="page-editor" style="padding-bottom:80px">
+      <div style="display:flex;gap:8px;margin-bottom:12px"><div style="display:flex;gap:4px;padding:4px"><button title="Select tool" onclick="toast('🖱 Select tool active — click any element')" style="width:32px;height:32px;border:none;background:none;color:var(--muted);border-radius:6px;cursor:pointer;font-size:14px">🖱</button><button title="Add text" onclick="addElement()" style="width:32px;height:32px;border:none;background:none;color:var(--muted);border-radius:6px;cursor:pointer;font-size:14px">T</button><button title="Regenerate image" onclick="regenerateImage()" style="width:32px;height:32px;border:none;background:none;color:var(--muted);border-radius:6px;cursor:pointer;font-size:14px">🖼</button><button title="Ask AI" onclick="document.querySelector('.cmd-bar input').focus()" style="width:32px;height:32px;border:none;background:none;color:var(--muted);border-radius:6px;cursor:pointer;font-size:14px">✨</button></div><span style="margin-left:auto;font-size:13px;color:var(--muted)">Page 1 — Hero</span></div>
+      <div class="editor-canvas-wrap"><div class="editor-canvas" id="editor-canvas" style="background:linear-gradient(135deg,#4263eb,#364fc7)">
+        <div class="editor-el" id="el-brand" style="left:10%;top:12%;width:80%;text-align:center;color:white;font-size:10px;text-transform:uppercase;letter-spacing:3px;opacity:.7;z-index:1">SNOVA</div>
+        <div class="editor-el selected" id="el-headline" style="left:10%;top:32%;width:80%;text-align:center;color:white;font-size:28px;font-weight:700;line-height:1.2;z-index:2">Powerful Cleaning.<br>Less Energy.</div>
+        <div class="editor-el" id="el-body" style="left:15%;top:55%;width:70%;text-align:center;color:rgba(255,255,255,.8);font-size:13px;line-height:1.6;z-index:3">Advanced inverter technology delivers powerful cleaning while reducing energy consumption.</div>
+        <div class="editor-el" id="el-cta" style="left:30%;top:75%;width:40%;text-align:center;background:white;color:#4263eb;padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600;z-index:4">Explore the Technology</div>
+      </div></div>
+      <div class="page-actions"><button onclick="regenerateImage()">🔄 Regenerate Image</button><button onclick="regenerateCopy()">📝 Regenerate Copy</button><button onclick="changeLayout()">📐 Change Layout</button><button onclick="addElement()">➕ Add Element</button></div>
+      <div class="props-panel">
+        <h3>Element Properties</h3>
+        <div style="font-size:11px;color:var(--primary);text-transform:uppercase;margin-bottom:12px">text</div>
+        <div class="prop-group"><label>Content</label><textarea id="prop-content" rows="3" style="resize:none">Powerful Cleaning. Less Energy.</textarea></div>
+        <div class="prop-group"><label>Font Size</label><input type="number" id="prop-size" value="28"></div>
+        <div class="prop-group"><label>Font Weight</label><select id="prop-weight"><option>Bold</option><option>Semibold</option><option>Normal</option></select></div>
+        <div class="prop-group"><label>Text Align</label><select id="prop-align"><option>Center</option><option>Left</option><option>Right</option></select></div>
+        <div class="prop-group"><label>Color</label><div style="display:flex;gap:6px"><input type="color" id="prop-color" value="#ffffff" style="width:32px;height:32px;padding:0;border:1px solid rgba(255,255,255,.1);border-radius:6px;background:none;cursor:pointer"><input type="text" id="prop-color-text" value="#ffffff" style="font-family:monospace"></div></div>
+        <div style="padding-top:12px;border-top:1px solid rgba(255,255,255,.06)"><h3>Position</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><label style="font-size:10px;color:#555">X</label><input type="number" id="prop-x" value="10" style="padding:4px 6px;font-size:11px;width:100%"></div><div><label style="font-size:10px;color:#555">Y</label><input type="number" id="prop-y" value="32" style="padding:4px 6px;font-size:11px;width:100%"></div><div><label style="font-size:10px;color:#555">W</label><input type="number" id="prop-w" value="80" style="padding:4px 6px;font-size:11px;width:100%"></div><div><label style="font-size:10px;color:#555">H</label><input type="number" id="prop-h" value="15" style="padding:4px 6px;font-size:11px;width:100%"></div></div></div>
+        <div style="padding-top:12px"><button onclick="deleteElement()" style="width:100%;padding:8px;border:1px solid rgba(240,101,149,.3);background:rgba(240,101,149,.1);color:#f06595;border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit">🗑 Delete selected element</button></div>
+      </div>
+      <div class="cmd-bar"><div class="cmd-bar-inner"><div class="ai-icon">✨</div><input type="text" placeholder='Ask AI to edit this page... (e.g., "Make this page more premium")'><button class="send-btn">→</button></div><div class="cmd-suggestions"><button>Make this page more premium</button><button>Create a benefit-based image</button><button>Make the headline shorter</button><button>Move the CTA higher</button></div></div>
+    </div>
+
+    <!-- REVIEW -->
+    <div class="page" id="page-review">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px"><div><h2 class="section-title" style="margin-bottom:2px">AI Design Review</h2><p style="font-size:13px;color:var(--muted)">AI reviews your brief-driven catalog for quality.</p></div><button id="run-review" onclick="runReview()" style="padding:8px 16px;border:none;border-radius:10px;background:var(--primary);color:white;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">✨ Run Review</button></div>
+      <div class="glass" style="padding:20px;margin-bottom:16px"><div class="review-score"><div class="score-ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.9" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="3"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="85 100" stroke-linecap="round"/></svg><div class="value" id="review-score">85</div></div><div><h3 style="font-size:16px;margin-bottom:4px">Overall Score: 85/100</h3><p style="font-size:13px;color:var(--muted)">Your brief-driven catalog looks great!</p></div></div></div>
+      <div class="glass" style="padding:20px;margin-bottom:16px"><h3 style="font-size:14px;margin-bottom:14px">🛡 Quality Checks</h3><div style="display:flex;flex-direction:column;gap:6px">
+        <div class="check-item"><span>👁</span><div class="check-info"><h4>Visual Consistency</h4><p>All 8 pages follow the same visual style</p></div><span style="color:var(--accent);font-size:18px">✓</span></div>
+        <div class="check-item"><span>📝</span><div class="check-info"><h4>Feature Coverage</h4><p>All 4 features have dedicated pages</p></div><span style="color:var(--accent);font-size:18px">✓</span></div>
+        <div class="check-item"><span>🔗</span><div class="check-info"><h4>Benefit Mapping</h4><p>All 4 benefits mapped to features</p></div><span style="color:var(--accent);font-size:18px">✓</span></div>
+        <div class="check-item"><span>🛡</span><div class="check-info"><h4>Product Accuracy</h4><p>All claims supported by your brief</p></div><span style="color:var(--accent);font-size:18px">✓</span></div>
+        <div class="check-item"><span>📐</span><div class="check-info"><h4>Content Hierarchy</h4><p>Clear hierarchy on all pages</p></div><span style="color:var(--accent);font-size:18px">✓</span></div>
+      </div></div>
+      <div class="glass" style="padding:20px"><h3 style="font-size:14px;margin-bottom:14px">🔧 Suggestions</h3><div style="display:flex;flex-direction:column;gap:10px">
+        <div class="suggestion"><div class="sug-header"><span class="sug-tag">content</span><span class="sug-severity" style="color:var(--orange)">medium</span></div><p class="sug-msg">Consider adding more emotional language to the "Inverter Motor" page headline.</p><button class="fix-btn" onclick="fixSuggestion(this)">✨ Fix with AI</button></div>
+        <div class="suggestion"><div class="sug-header"><span class="sug-tag">visual</span><span class="sug-severity" style="color:var(--muted)">low</span></div><p class="sug-msg">A lifestyle image on the Steam Wash page could increase engagement.</p><button class="fix-btn" onclick="fixSuggestion(this)">✨ Fix with AI</button></div>
+        <div class="suggestion"><div class="sug-header"><span class="sug-tag">ux</span><span class="sug-severity" style="color:var(--orange)">medium</span></div><p class="sug-msg">The CTA button could be more prominent — consider full-width design.</p><button class="fix-btn" onclick="fixSuggestion(this)">✨ Fix with AI</button></div>
+      </div></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px"><div><h2 class="section-title" style="margin-bottom:2px">AI API Settings</h2><p style="font-size:13px;color:var(--muted)">Connect real APIs for actual AI generation.</p></div><button onclick="saveSettings()" style="padding:8px 16px;border:none;border-radius:10px;background:var(--primary);color:white;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">💾 Save</button></div>
+      <div class="glass" id="settings-summary" style="padding:14px 20px;margin-bottom:24px;display:flex;align-items:center;gap:20px;font-size:13px"></div>
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:16px">🎨 Image Generation</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:32px">
+        <div class="glass" style="border-radius:12px;overflow:hidden"><div onclick="toggleSettings(this)" style="display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer"><span style="font-size:24px">🎨</span><div style="flex:1"><div style="font-weight:600;font-size:14px">OpenAI DALL·E</div><div style="font-size:11px;color:var(--muted)">DALL·E 3 — high quality product visuals</div></div><span style="color:var(--muted);font-size:12px">▾</span></div><div class="settings-expand" style="display:none;padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.04);padding-top:12px"><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">API Key *</label><input type="password" placeholder="sk-..." style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="display:flex;gap:12px;margin-bottom:12px"><div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Model</label><select style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px"><option>dall-e-3</option><option>dall-e-2</option></select></div><div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Base URL</label><input type="url" value="https://api.openai.com/v1" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div></div><div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.02);border-radius:8px"><div><div style="font-size:12px;font-weight:500">Use this provider</div></div><div class="sw" onclick="toggleSwitch(this)" style="width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);cursor:pointer;position:relative;transition:background .2s"><div style="width:20px;height:20px;border-radius:50%;background:white;position:absolute;top:2px;left:2px;transition:left .2s"></div></div></div><div style="display:flex;gap:8px;margin-top:10px"><button onclick="testProvider(this)" style="padding:6px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit">⚡ Test Connection</button><a href="#" style="font-size:11px;color:var(--muted);text-decoration:none">🔗 Get Key</a></div></div></div>
+        <div class="glass" style="border-radius:12px;overflow:hidden"><div onclick="toggleSettings(this)" style="display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer"><span style="font-size:24px">🌈</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Stability AI</div><div style="font-size:11px;color:var(--muted)">Stable Diffusion — product photography</div></div><span style="color:var(--muted);font-size:12px">▾</span></div><div class="settings-expand" style="display:none;padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.04);padding-top:12px"><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">API Key *</label><input type="password" placeholder="sk-..." style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="display:flex;gap:12px;margin-bottom:12px"><div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Model</label><select style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px"><option>sdxl-1024-v1-0</option><option>sd-v1-5</option></select></div><div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Base URL</label><input type="url" value="https://api.stability.ai/v1" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div></div><div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.02);border-radius:8px"><div><div style="font-size:12px;font-weight:500">Use this provider</div></div><div class="sw" onclick="toggleSwitch(this)" style="width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);cursor:pointer;position:relative;transition:background .2s"><div style="width:20px;height:20px;border-radius:50%;background:white;position:absolute;top:2px;left:2px;transition:left .2s"></div></div></div><div style="display:flex;gap:8px;margin-top:10px"><button onclick="testProvider(this)" style="padding:6px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit">⚡ Test Connection</button></div></div></div>
+        <div class="glass" style="border-radius:12px;overflow:hidden"><div onclick="toggleSettings(this)" style="display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer"><span style="font-size:24px">🔄</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Replicate</div><div style="font-size:11px;color:var(--muted)">SDXL, Flux, and more</div></div><span style="color:var(--muted);font-size:12px">▾</span></div><div class="settings-expand" style="display:none;padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.04);padding-top:12px"><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">API Token *</label><input type="password" placeholder="r8_..." style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Model</label><select style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px"><option>stability-ai/sdxl</option><option>black-forest-labs/flux-schnell</option><option>black-forest-labs/flux-dev</option></select></div><div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.02);border-radius:8px"><div><div style="font-size:12px;font-weight:500">Use this provider</div></div><div class="sw" onclick="toggleSwitch(this)" style="width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);cursor:pointer;position:relative;transition:background .2s"><div style="width:20px;height:20px;border-radius:50%;background:white;position:absolute;top:2px;left:2px;transition:left .2s"></div></div></div><div style="display:flex;gap:8px;margin-top:10px"><button onclick="testProvider(this)" style="padding:6px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit">⚡ Test Connection</button></div></div></div>
+        <div class="glass" style="border-radius:12px;overflow:hidden;border-style:dashed"><div onclick="toggleSettings(this)" style="display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer"><span style="font-size:24px">⚙️</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Custom Image API</div><div style="font-size:11px;color:var(--muted)">Any OpenAI-compatible endpoint</div></div><span style="color:var(--muted);font-size:12px">▾</span></div><div class="settings-expand" style="display:none;padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.04);padding-top:12px"><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">API Key *</label><input type="password" placeholder="Your key" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Endpoint URL *</label><input type="url" placeholder="https://your-api.com/v1/images" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Model</label><input type="text" placeholder="model-name" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.02);border-radius:8px"><div><div style="font-size:12px;font-weight:500">Use this provider</div></div><div class="sw" onclick="toggleSwitch(this)" style="width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);cursor:pointer;position:relative;transition:background .2s"><div style="width:20px;height:20px;border-radius:50%;background:white;position:absolute;top:2px;left:2px;transition:left .2s"></div></div></div><div style="display:flex;gap:8px;margin-top:10px"><button onclick="testProvider(this)" style="padding:6px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit">⚡ Test</button></div></div></div>
+      </div>
+      <h3 style="font-size:16px;font-weight:600;margin-bottom:16px">🧠 Text Generation</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:32px">
+        <div class="glass" style="border-radius:12px;overflow:hidden"><div onclick="toggleSettings(this)" style="display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer"><span style="font-size:24px">🧠</span><div style="flex:1"><div style="font-weight:600;font-size:14px">OpenAI GPT</div><div style="font-size:11px;color:var(--muted)">GPT-4o — analysis, copywriting, strategy</div></div><span style="color:var(--muted);font-size:12px">▾</span></div><div class="settings-expand" style="display:none;padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.04);padding-top:12px"><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">API Key *</label><input type="password" placeholder="sk-..." style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="display:flex;gap:12px;margin-bottom:12px"><div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Model</label><select style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px"><option>gpt-4o</option><option>gpt-4o-mini</option></select></div><div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Base URL</label><input type="url" value="https://api.openai.com/v1" style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div></div><div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.02);border-radius:8px"><div><div style="font-size:12px;font-weight:500">Use this provider</div></div><div class="sw" onclick="toggleSwitch(this)" style="width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);cursor:pointer;position:relative;transition:background .2s"><div style="width:20px;height:20px;border-radius:50%;background:white;position:absolute;top:2px;left:2px;transition:left .2s"></div></div></div><div style="display:flex;gap:8px;margin-top:10px"><button onclick="testProvider(this)" style="padding:6px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit">⚡ Test</button><a href="#" style="font-size:11px;color:var(--muted);text-decoration:none">🔗 Get Key</a></div></div></div>
+        <div class="glass" style="border-radius:12px;overflow:hidden"><div onclick="toggleSettings(this)" style="display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer"><span style="font-size:24px">🤖</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Anthropic Claude</div><div style="font-size:11px;color:var(--muted)">Claude — catalog strategy & content</div></div><span style="color:var(--muted);font-size:12px">▾</span></div><div class="settings-expand" style="display:none;padding:0 16px 16px;border-top:1px solid rgba(255,255,255,.04);padding-top:12px"><div style="margin-bottom:12px"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">API Key *</label><input type="password" placeholder="sk-ant-..." style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px;font-family:monospace;outline:none"></div><div style="display:flex;gap:12px;margin-bottom:12px"><div style="flex:1"><label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Model</label><select style="width:100%;padding:8px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;color:white;font-size:12px"><option>claude-sonnet-4-20250514</option><option>claude-3-5-haiku-20241022</option></select></div></div><div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,.02);border-radius:8px"><div><div style="font-size:12px;font-weight:500">Use this provider</div></div><div class="sw" onclick="toggleSwitch(this)" style="width:44px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);cursor:pointer;position:relative;transition:background .2s"><div style="width:20px;height:20px;border-radius:50%;background:white;position:absolute;top:2px;left:2px;transition:left .2s"></div></div></div><div style="display:flex;gap:8px;margin-top:10px"><button onclick="testProvider(this)" style="padding:6px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:var(--muted);border-radius:8px;font-size:11px;cursor:pointer;font-family:inherit">⚡ Test</button></div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- Brief Data ---
+let product = {
+  name: 'SNOVA Washing Machine X200',
+  brand: 'SNOVA',
+  features: [
+    { name: 'Inverter Motor', desc: 'High-efficiency inverter motor with optimized energy consumption', benefit: 'Lower energy consumption', benefitDesc: 'Reduces electricity usage while maintaining washing performance' },
+    { name: 'Steam Wash', desc: 'Advanced steam technology for deeper cleaning and hygiene', benefit: 'Better stain removal', benefitDesc: 'Steam eliminates common household stains' },
+    { name: 'Large Capacity', desc: '10kg drum capacity suitable for large families', benefit: 'Suitable for large families', benefitDesc: '10kg capacity handles large loads in fewer cycles' },
+    { name: 'Smart Control', desc: 'WiFi-connected app control for remote operation', benefit: 'Easier control', benefitDesc: 'Monitor and control wash cycles from your phone' },
+  ],
+  specs: [
+    { label: 'Dimensions', value: '85 × 60 × 60 cm' },
+    { label: 'Capacity', value: '10 kg' },
+    { label: 'Energy Rating', value: 'A+++' },
+    { label: 'Spin Speed', value: '1400 RPM' },
+    { label: 'Color', value: 'White / Silver' },
+    { label: 'Warranty', value: '5 years' },
+  ]
+};
+
+// --- Catalog Pages (built from YOUR brief) ---
+let catalogPages = [];
+function buildCatalog(){
+catalogPages = [
+  // Hero — uses primary feature+benefit
+  { type:'hero', label:'Hero', bg:'linear-gradient(135deg,#4263eb,#364fc7)', inner:()=>{
+    return `<div class="badge" style="color:rgba(255,255,255,.6)">${product.brand}</div><h2>${product.features[0].name} —<br>${product.features[0].benefit}</h2><p>${product.features[0].desc}. ${product.features[0].benefitDesc}.</p><button class="cta-btn" style="background:white;color:#4263eb">Discover More</button>`;
+  }},
+  // One page per feature→benefit
+  ...product.features.map((f,i) => ({
+    type:'feature-benefit', label:`Feature → Benefit`, bg:'#ffffff', inner:()=>{
+      return `<div style="color:#4263eb;font-size:10px;text-transform:uppercase;letter-spacing:2px;font-weight:600;margin-bottom:8px">Feature</div><h2 style="color:#1a1a2e">${f.name}</h2><div style="display:flex;align-items:center;gap:8px;margin:12px 0"><span style="color:#20c997;font-size:18px">→</span><span style="color:#20c997;font-weight:600">${f.benefit}</span></div><p style="color:#666;font-size:14px;line-height:1.7">${f.desc}. ${f.benefitDesc}.</p><button class="cta-btn" style="background:#4263eb;color:white;margin-top:20px">Learn More</button>`;
+    }
+  })),
+  // Specs — from YOUR spec data
+  { type:'spec', label:'Specifications', bg:'#f8f9fa', inner:()=>{
+    return `<div style="color:#4263eb;font-size:10px;text-transform:uppercase;letter-spacing:2px;font-weight:600;margin-bottom:10px">Technical</div><h2 style="color:#1a1a2e;font-size:22px;margin-bottom:16px">Specifications</h2><div style="width:100%">${product.specs.map(s=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06)"><span style="color:#666;font-size:13px">${s.label}</span><span style="font-weight:600;font-size:13px">${s.value}</span></div>`).join('')}</div>`;
+  }},
+  // CTA
+  { type:'cta', label:'CTA', bg:'linear-gradient(135deg,#4263eb,#364fc7)', inner:()=>{
+    return `<h2 style="color:white;font-size:28px">Experience ${product.name}</h2><p style="color:rgba(255,255,255,.8);margin-top:8px">Get in touch or explore our full range</p><button class="cta-btn" style="background:white;color:#4263eb;margin-top:20px;padding:12px 32px">Contact Us</button>`;
+  }},
+];
+}
+
+let currentPageIdx = 0;
+function renderPreviewPage(idx){currentPageIdx=idx;const p=catalogPages[idx];document.getElementById('preview-display').style.background=p.bg;document.getElementById('preview-display').className='preview-page '+p.type;document.getElementById('preview-inner').innerHTML=p.inner();document.getElementById('preview-page-num').textContent=`Page ${idx+1} of ${catalogPages.length}`;document.getElementById('preview-type').textContent=p.label;document.querySelectorAll('#preview-thumbs .thumb').forEach((t,i)=>{t.classList.toggle('selected',i===idx)})}
+function initThumbs(){const c=document.getElementById('preview-thumbs');c.innerHTML='';catalogPages.forEach((p,i)=>{const t=document.createElement('div');t.className='thumb'+(i===0?' selected':'');t.style.background=p.bg;t.innerHTML=`<div class="inner">${i+1}</div><div class="label">${p.label}</div>`;t.onclick=()=>renderPreviewPage(i);c.appendChild(t)})}
+function nextPreviewPage(){if(currentPageIdx<catalogPages.length-1)renderPreviewPage(currentPageIdx+1)}
+function prevPreviewPage(){if(currentPageIdx>0)renderPreviewPage(currentPageIdx-1)}
+
+function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.sidebar button').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.header .nav button').forEach(b=>b.classList.remove('active'));const el=document.getElementById('page-'+name);if(el)el.classList.add('active');const sb=document.getElementById('sb-'+name);if(sb)sb.classList.add('active');const nv=document.getElementById('nav-'+name);if(nv)nv.classList.add('active');if(name==='preview'){initThumbs();renderPreviewPage(0)}if(name==='editor'&&selectedEl===null){const h=document.getElementById('el-headline');if(h)selectEl(h)}}
+
+const genSteps=['Understanding Product','Extracting Features','Mapping Benefits','Building Content Strategy','Planning Pages','Creating Visual Concepts','Generating Images','Designing Pages','Applying Brand Guidelines','Adding Interactions','Finalizing Catalog'];
+let dataFlows=[];
+function buildDataFlows(){const F=product.features;dataFlows=['Reading product: '+product.name+'...','Found '+F.length+' features: '+F.map(f=>f.name).join(', '),'Found '+F.length+' benefits: '+F.map(f=>f.benefit).join(', '),'Building strategy: Feature→Benefit mapping','Planning '+catalogPages.length+' pages: 1 hero + '+F.length+' feature + 1 spec + 1 CTA','Creating visual concepts for each page...','Generating images from brief data...','Composing pages with YOUR data...','Applying brand guidelines...','Adding interactions...','Finalizing '+catalogPages.length+'-page catalog...']}
+let genStep = 0;
+function startGeneration(){
+  document.querySelector('#page-generate .gen-btn').style.display='none';
+  document.getElementById('gen-progress').style.display='block';
+  document.getElementById('progress-steps').innerHTML=genSteps.map((s,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px" id="gs-${i}"><div style="width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;border:2px solid #333">${i+1}</div><span style="font-size:13px;color:#555">${s}</span></div>`).join('');
+  genStep=0;
+  runGenStep();
+}
+function runGenStep(){
+  if(genStep>0){const p=document.getElementById('gs-'+(genStep-1));if(p){p.querySelector('div').style.background='#20c997';p.querySelector('div').style.border='none';p.querySelector('div').style.color='white';p.querySelector('div').textContent='\u2713';p.querySelector('span').style.color='#20c997'}}
+  if(genStep<genSteps.length){const c=document.getElementById('gs-'+genStep);if(c){c.style.background='rgba(66,99,235,.1)';c.querySelector('div').style.border='2px solid #4263eb';c.querySelector('div').style.animation='spin 1s linear infinite';c.querySelector('span').style.color='white';c.querySelector('span').style.fontWeight='600'}const pct=Math.round(((genStep+1)/genSteps.length)*100);document.getElementById('gen-pct').textContent=pct+'%';document.getElementById('gen-bar').style.width=pct+'%';document.getElementById('gen-msg').textContent=dataFlows[genStep]||genSteps[genStep]+'...';genStep++;setTimeout(runGenStep,350+Math.random()*250)}else{document.getElementById('gen-complete').style.display='block'}
+}
+
+function toggleSettings(el){const ex=el.parentElement.querySelector('.settings-expand');if(ex)ex.classList.toggle('open')}
+function toggleSwitch(el){const d=el.querySelector('div');const on=el.style.background==='rgb(66, 99, 235)';el.style.background=on?'rgba(255,255,255,.1)':'#4263eb';d.style.left=on?'2px':'22px';updateSettingsSummary()}
+function testProvider(btn){const orig=btn.innerHTML;btn.innerHTML='⏳ Testing...';btn.disabled=true;setTimeout(()=>{const inp=btn.closest('.settings-expand').querySelector('input[type=password]');if(inp&&inp.value.length>5){btn.innerHTML='✅ Connected!';btn.style.color='#20c997';btn.style.borderColor='rgba(32,201,151,.3)'}else{btn.innerHTML='❌ Invalid';btn.style.color='#f06595';btn.style.borderColor='rgba(240,101,149,.3)'}setTimeout(()=>{btn.innerHTML=orig;btn.style.color='';btn.style.borderColor='';btn.disabled=false},2000)},1500)}
+function saveSettings(e){const keys=Array.from(document.querySelectorAll('.settings-expand input[type=password]')).map(i=>i.value);const sws=Array.from(document.querySelectorAll('.sw')).map(s=>s.style.background==='rgb(66, 99, 235)');localStorage.setItem('ai-api-settings',JSON.stringify({keys:keys,sws:sws}));updateSettingsSummary();const b=(e&&e.target&&e.target.closest)?e.target.closest('button'):document.querySelector('#page-settings .section-title').nextElementSibling;if(b&&b.tagName==='BUTTON'){const t=b.textContent;b.textContent='✅ Saved!';b.style.background='#20c997';setTimeout(()=>{b.textContent=t;b.style.background=''},1600)}toast('💾 Settings saved locally')}
+function loadSettings(){try{const d=JSON.parse(localStorage.getItem('ai-api-settings')||'null');if(!d)return;document.querySelectorAll('.settings-expand input[type=password]').forEach((inp,i)=>{if(d.keys&&d.keys[i])inp.value=d.keys[i]});document.querySelectorAll('.sw').forEach((s,i)=>{const want=d.sws&&d.sws[i];const have=s.style.background==='rgb(66, 99, 235)';if(want!==have)toggleSwitch(s)})}catch(err){}}
+function updateSettingsSummary(){const sws=document.querySelectorAll('.sw');let on=0,img=0,txt=0;sws.forEach((s,i)=>{if(s.style.background==='rgb(66, 99, 235)'){on++;if(i<4)img++;else txt++}});const el=document.getElementById('settings-summary');if(!el)return;el.innerHTML='<div style="display:flex;align-items:center;gap:6px"><div class="dot" style="background:'+(on?'var(--accent)':'var(--muted)')+'"></div><strong>'+on+'</strong> <span style="color:var(--muted)">connected</span></div><div style="color:var(--muted)">🎨 '+img+' image 🧠 '+txt+' text 👁 0 vision</div><div style="margin-left:auto;font-size:11px;color:var(--muted)">🔒 Keys stored locally</div>'}
+// ==== Full feature wiring ====
+let currentKey='x200';
+let selectedEl=null,imgIdx=0,copyIdx=0,layoutIdx=0,currentScore=85;
+function toast(msg){let w=document.querySelector('.toast-wrap');if(!w){w=document.createElement('div');w.className='toast-wrap';document.body.appendChild(w)}const t=document.createElement('div');t.className='toast';t.textContent=msg;w.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .4s';setTimeout(()=>t.remove(),400)},2800)}
+const briefs={};
+briefs.x200=product;
+briefs.r500={name:'SNOVA Washing Machine R500',brand:'SNOVA',features:[{name:'Heat Pump Drying',desc:'Energy-efficient heat pump drying at gentle temperatures',benefit:'Lower energy consumption',benefitDesc:'Much lower energy use than conventional drying'},{name:'Quick Dry 45min',desc:'Dry a full load in just 45 minutes',benefit:'Ready to wear in 45 minutes',benefitDesc:'No more waiting for laundry to finish'},{name:'Automatic Anti-Crease',desc:'Periodic drum rotation after the cycle ends',benefit:'Less ironing needed',benefitDesc:'Clothes stay smooth straight from the drum'}],specs:[{label:'Dimensions',value:'85 × 60 × 55 cm'},{label:'Capacity',value:'8 kg'},{label:'Energy Rating',value:'A++'},{label:'Color',value:'Graphite'},{label:'Warranty',value:'3 years'}]};
+function secHeader(icon,bg,color,title,sub){return `<div class="brief-section-header open" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open')"><div style="background:${bg};color:${color};width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">${icon}</div><div class="info"><h3>${title}</h3><p>${sub}</p></div><span style="color:var(--muted);transition:transform .2s">▾</span></div>`}
+function renderBrief(){const F=product.features,S=product.specs,n=F.length;
+document.getElementById('brief-summary').innerHTML=`<span style="color:var(--muted)"><strong style="color:white">${n}</strong> features</span><span style="color:var(--muted)"><strong style="color:white">${n}</strong> benefits</span><span style="color:var(--muted)"><strong style="color:white">${S.length}</strong> specs</span><span style="margin-left:auto;color:var(--muted);font-size:11px">→ AI will create <strong style="color:white">${catalogPages.length} pages</strong> (1 hero + ${n} feature + 1 spec + 1 CTA)</span>`;
+document.getElementById('brief-features-wrap').innerHTML=secHeader('⚡','rgba(66,99,235,.2)','#748ffc','Product Features',`${n} items — each becomes a page`)+`<div class="brief-items open" style="padding:12px 16px">`+F.map((f,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;${i<n-1?'border-bottom:1px solid rgba(255,255,255,.04)':''}"><div style="background:rgba(66,99,235,.2);color:#748ffc;width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${i+1}</div><div style="flex:1"><div style="font-size:13px;font-weight:600">${f.name}</div><div style="font-size:12px;color:var(--muted)">${f.desc}</div></div><div style="font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(32,201,151,.15);color:var(--accent);white-space:nowrap">→ ${f.benefit}</div></div>`).join('')+`</div>`;
+document.getElementById('brief-benefits-wrap').innerHTML=secHeader('❤️','rgba(240,101,149,.2)','#f06595','Product Benefits',`${n} items — mapped to features`)+`<div class="brief-items open" style="padding:12px 16px">`+F.map((f,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;${i<n-1?'border-bottom:1px solid rgba(255,255,255,.04)':''}"><div style="background:rgba(240,101,149,.15);color:#f06595;min-width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${i+1}</div><div style="flex:1"><div style="font-size:13px;font-weight:600">${f.benefit}</div><div style="font-size:12px;color:var(--muted)">${f.benefitDesc}</div></div><div style="font-size:10px;color:var(--muted);white-space:nowrap">← ${f.name}</div></div>`).join('')+`</div>`;
+document.getElementById('brief-specs-wrap').innerHTML=secHeader('📊','rgba(32,201,151,.2)','#20c997','Technical Specifications',`${S.length} specifications`)+`<div class="brief-items open" style="padding:12px 16px">`+S.map((s,i)=>`<div style="display:flex;justify-content:space-between;padding:8px 0;${i<S.length-1?'border-bottom:1px solid rgba(255,255,255,.04)':''}"><span style="color:var(--muted);font-size:13px">${s.label}</span><span style="font-size:13px;font-weight:500">${s.value}</span></div>`).join('')+`</div>`}
+function buildPlan(){const F=product.features,icons=['⚡','🔥','📦','📱','🔒','🎙','🛡'];
+const hero=`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(66,99,235,.08);border-radius:8px"><span style="font-size:11px;color:var(--primary-light);width:60px">Hero</span><span style="font-size:12px">${F[0].name} — ${F[0].benefit}</span></div>`;
+const feats=F.map((f,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,.02);border-radius:8px"><span style="font-size:11px;color:var(--muted);width:60px">Page ${i+2}</span><span style="font-size:12px">${icons[i%icons.length]} ${f.name} → ${f.benefit}</span></div>`).join('');
+const specs=`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,.02);border-radius:8px"><span style="font-size:11px;color:var(--muted);width:60px">Specs</span><span style="font-size:12px">📊 Technical Specifications (${product.specs.length} specs from brief)</span></div>`;
+const cta=`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:rgba(255,255,255,.02);border-radius:8px"><span style="font-size:11px;color:var(--muted);width:60px">CTA</span><span style="font-size:12px">🚀 Experience ${product.name}</span></div>`;
+document.getElementById('page-plan-rows').innerHTML=hero+feats+specs+cta}
+function setText(id,v){const e=document.getElementById(id);if(e)e.textContent=v}
+function updateHeaderTexts(){const F=product.features,S=product.specs;const sub=`${catalogPages.length} pages built from ${F.length} features + ${F.length} benefits + ${S.length} specs`;
+setText('preview-title',product.name.replace('Washing Machine ','')+' — From Your Brief');
+setText('preview-sub',sub);setText('gen-done-sub',sub);
+setText('gen-flow',`📝 Brief (${F.length} features, ${F.length} benefits, ${S.length} specs) → 🧠 AI Analysis → 📐 ${catalogPages.length} Pages → 🎨 ${catalogPages.length} Visuals → 📄 Final Catalog`);
+setText('stat-pages',catalogPages.length);setText('stat-visuals',catalogPages.length);setText('stat-features',F.length);setText('stat-benefits',F.length);setText('stat-cta',1)}
+function switchProduct(key){if(!briefs[key]||key===currentKey)return;currentKey=key;product=briefs[key];buildCatalog();buildDataFlows();renderBrief();buildPlan();updateHeaderTexts();
+const on='padding:6px 16px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(66,99,235,.3);background:rgba(66,99,235,.15);color:#748ffc';
+const off='padding:6px 16px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03);color:var(--muted)';
+document.getElementById('tab-x200').setAttribute('style',key==='x200'?on:off);
+document.getElementById('tab-r500').setAttribute('style',key==='r500'?on:off);
+if(document.getElementById('page-preview').classList.contains('active')){initThumbs();renderPreviewPage(0)}
+toast('📄 Brief switched to '+product.name)}
+const canvasBgs=['linear-gradient(135deg,#4263eb,#364fc7)','linear-gradient(135deg,#748ffc,#4263eb)','radial-gradient(circle at 30% 25%,#748ffc,#1a1a40 70%)','linear-gradient(135deg,#20c997,#0b7285)','linear-gradient(135deg,#f06595,#9775fa)'];
+const headlines=['Powerful Cleaning.\nLess Energy.','Clean More.\nWash Less.','Energy Smart.\nClean Thorough.','Built for Families.\nBuilt to Last.'];
+const layouts=[{brand:{left:'10%',top:'12%',width:'80%',align:'center'},headline:{left:'10%',top:'32%',width:'80%',align:'center'},body:{left:'15%',top:'55%',width:'70%',align:'center'},cta:{left:'30%',top:'75%',width:'40%',align:'center'}},{brand:{left:'8%',top:'10%',width:'50%',align:'left'},headline:{left:'8%',top:'28%',width:'70%',align:'left'},body:{left:'8%',top:'54%',width:'55%',align:'left'},cta:{left:'8%',top:'76%',width:'30%',align:'left'}}];
+function canvasEl(){return document.getElementById('editor-canvas')}
+function wireEditorEl(el){el.onclick=e=>{e.stopPropagation();selectEl(el)}}
+function rgbToHex(c){if(!c)return '#ffffff';if(c[0]==='#')return c.toLowerCase();const m=c.match(/\d+/g);if(!m)return '#ffffff';return '#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('')}
+function setVal(id,v){const e=document.getElementById(id);if(e)e.value=(v===undefined||v===null||(typeof v==='number'&&isNaN(v)))?'':v}
+function selectEl(el){document.querySelectorAll('#editor-canvas .editor-el').forEach(x=>x.classList.remove('selected'));el.classList.add('selected');selectedEl=el;
+const cs=getComputedStyle(el);
+setVal('prop-content',el.innerText);
+setVal('prop-size',Math.round(parseFloat(cs.fontSize)));
+setVal('prop-weight',cs.fontWeight==='700'?'Bold':(cs.fontWeight==='600'?'Semibold':'Normal'));
+const al=cs.textAlign;setVal('prop-align',al==='center'?'Center':(al==='right'?'Right':'Left'));
+const col=rgbToHex(cs.color);setVal('prop-color',col);setVal('prop-color-text',col);
+setVal('prop-x',el.style.left?parseFloat(el.style.left):0);
+setVal('prop-y',el.style.top?parseFloat(el.style.top):0);
+setVal('prop-w',el.style.width?parseFloat(el.style.width):100);
+setVal('prop-h',el.style.minHeight?parseFloat(el.style.minHeight):15)}
+function onProp(id,fn){const e=document.getElementById(id);if(e)e.addEventListener('input',()=>fn(e.value))}
+function bindProps(){
+onProp('prop-content',v=>{if(selectedEl)selectedEl.innerText=v});
+onProp('prop-size',v=>{if(selectedEl&&v)selectedEl.style.fontSize=v+'px'});
+onProp('prop-weight',v=>{if(selectedEl)selectedEl.style.fontWeight=({'Bold':'700','Semibold':'600','Normal':'400'})[v]||'400'});
+onProp('prop-align',v=>{if(selectedEl)selectedEl.style.textAlign=(v||'Left').toLowerCase()});
+onProp('prop-color',v=>{if(selectedEl)selectedEl.style.color=v;setVal('prop-color-text',v)});
+onProp('prop-color-text',v=>{if(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)){if(selectedEl)selectedEl.style.color=v;setVal('prop-color',v)}});
+onProp('prop-x',v=>{if(selectedEl)selectedEl.style.left=v+'%'});
+onProp('prop-y',v=>{if(selectedEl)selectedEl.style.top=v+'%'});
+onProp('prop-w',v=>{if(selectedEl)selectedEl.style.width=v+'%'});
+onProp('prop-h',v=>{if(selectedEl)selectedEl.style.minHeight=v+'%'})}
+function regenerateImage(silent){imgIdx=(imgIdx+1)%canvasBgs.length;canvasEl().style.background=canvasBgs[imgIdx];if(!silent)toast('🖼 Visual regenerated ('+(imgIdx+1)+'/'+canvasBgs.length+')')}
+function regenerateCopy(silent){copyIdx=(copyIdx+1)%headlines.length;const h=document.getElementById('el-headline');if(h)h.innerText=headlines[copyIdx];if(!silent)toast('📝 Headline regenerated');if(selectedEl&&selectedEl.id==='el-headline')setVal('prop-content',headlines[copyIdx])}
+function changeLayout(silent){layoutIdx=(layoutIdx+1)%layouts.length;const L=layouts[layoutIdx];['brand','headline','body','cta'].forEach(k=>{const el=document.getElementById('el-'+k);if(!el)return;const s=L[k];el.style.left=s.left;el.style.top=s.top;el.style.width=s.width;el.style.textAlign=s.align});if(!silent)toast('📐 Layout changed (view '+(layoutIdx+1)+')')}
+function addElement(){const d=document.createElement('div');d.className='editor-el';d.style.cssText='left:12%;top:86%;width:50%;color:white;font-size:14px;z-index:5';d.innerText='New text element — edit me';canvasEl().appendChild(d);wireEditorEl(d);selectEl(d);toast('➕ Element added — select and edit in the panel')}
+function deleteElement(){if(!selectedEl){toast('🖱 Select an element first');return}selectedEl.remove();selectedEl=null;toast('🗑 Element deleted')}
+function execAI(){const inp=document.querySelector('.cmd-bar input');const raw=(inp&&inp.value||'').trim();if(!raw){toast('💡 Type a command, e.g. "Make this page more premium"');return}
+const c=raw.toLowerCase();let applied='';
+if(c.includes('premium')||c.includes('luxury')){const cv=canvasEl();cv.style.background=canvasBgs[0];cv.style.boxShadow='0 0 40px rgba(116,143,252,.45)';const h=document.getElementById('el-headline');if(h){h.style.letterSpacing='1px';h.style.textShadow='0 2px 12px rgba(0,0,0,.35)'}applied='Made the page more premium'}
+else if(c.includes('shorter')||c.includes('short')){copyIdx=(copyIdx+1)%headlines.length;const h=document.getElementById('el-headline');if(h)h.innerText=headlines[copyIdx].split('\n')[0];applied='Headline shortened'}
+else if(c.includes('cta')&&(c.includes('higher')||c.includes('up')||c.includes('lower')||c.includes('down'))){const el=document.getElementById('el-cta');if(el){const up=!(c.includes('lower')||c.includes('down'));el.style.top=up?'58%':'82%';applied='CTA moved '+(up?'higher':'lower')}}
+else if(c.includes('image')||c.includes('visual')||c.includes('lifestyle')||c.includes('benefit')){regenerateImage(true);applied='Generated a new benefit visual'}
+else if(c.includes('layout')||c.includes('mobile')||c.includes('stack')||c.includes('comparison')){changeLayout(true);applied='Layout restructured'}
+else if(c.includes('headline')||c.includes('text')||c.includes('copy')){regenerateCopy(true);applied='Copy regenerated'}
+else{regenerateImage(true);applied='Applied to this page'}
+toast('✨ AI — '+applied);if(inp)inp.value=''}
+function downloadFile(name,text){const b=new Blob([text],{type:'text/html;charset=utf-8'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function exportCatalog(){const css='*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif}.pg{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:8vw;position:relative;overflow:hidden}.pg h2{font-size:clamp(28px,5vw,56px);line-height:1.15;margin:0 0 12px}.pg p{font-size:clamp(15px,2vw,20px);line-height:1.6;max-width:640px;opacity:.9}.badge{font-size:13px;letter-spacing:4px;text-transform:uppercase;opacity:.75;margin-bottom:16px}.cta-btn{display:inline-block;margin-top:24px;padding:14px 32px;border-radius:10px;font-weight:600;border:none;font-size:15px;cursor:pointer}.pg.hero,.pg.cta{text-align:center;align-items:center}.pg.hero h2,.pg.cta h2{color:#fff}.pg.hero p{color:rgba(255,255,255,.85)}';
+const pages=catalogPages.map(p=>'<section class="pg '+p.type+'" style="background:'+p.bg+'">'+p.inner()+'</section>').join('\n');
+const html='<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>'+product.name+' — Catalog</title>\n<style>'+css+'</style>\n</head>\n<body>\n'+pages+'\n</body>\n</html>';
+downloadFile(product.name.replace(/\s+/g,'-').toLowerCase()+'-catalog.html',html);toast('📥 Catalog exported — '+catalogPages.length+' pages downloaded')}
+function shareCatalog(){const url=location.href;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(()=>toast('🔗 Link copied to clipboard'),()=>toast('🔗 Share link: '+url))}else{toast('🔗 Share link: '+url)}}
+let assets=[];
+function handleFiles(files){if(!files||!files.length)return;let n=0;Array.from(files).forEach(f=>{const a={name:f.name,size:f.size};if(f.type.indexOf('image/')===0){a.url=URL.createObjectURL(f)}assets.push(a);n++});renderAssets();toast('📤 '+n+' file(s) added to assets')}
+function fmtSize(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(1)+' MB'}
+function renderAssets(){const g=document.getElementById('asset-grid');const c=document.getElementById('asset-count');if(!g||!c)return;c.textContent=assets.length+' asset'+(assets.length===1?'':'s');g.innerHTML=assets.map((a,i)=>`<div class="asset-card">${a.url?`<img src="${a.url}" alt="">`:`<div style="height:110px;display:flex;align-items:center;justify-content:center;font-size:28px">📄</div>`}<div class="meta" title="${a.name}">${a.name} · ${fmtSize(a.size)}</div><button class="rm" onclick="removeAsset(${i})" title="Remove">✕</button></div>`).join('')}
+function removeAsset(i){assets.splice(i,1);renderAssets();toast('🗑 Asset removed')}
+function initUpload(){const dz=document.getElementById('drop-zone'),fi=document.getElementById('file-input');if(!dz||!fi)return;fi.addEventListener('change',e=>{handleFiles(e.target.files);e.target.value=''});['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag')}));['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag')}));dz.addEventListener('drop',e=>{if(e.dataTransfer)handleFiles(e.dataTransfer.files)})}
+function applyBrand(){const p=document.getElementById('brand-primary').value,s=document.getElementById('brand-secondary').value,a=document.getElementById('brand-accent').value;const r=document.documentElement.style;r.setProperty('--primary',p);r.setProperty('--primary-light',s);r.setProperty('--accent',a)}
+function pickChip(el){document.querySelectorAll('#style-chips .style-chip').forEach(c=>c.classList.remove('active'));el.classList.add('active')}
+function initBrand(){['brand-primary','brand-secondary','brand-accent'].forEach(id=>{const e=document.getElementById(id);if(e)e.addEventListener('input',applyBrand)});
+const lg=document.getElementById('logo-input');if(lg)lg.addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{document.getElementById('logo-preview').innerHTML='<img src="'+r.result+'" style="max-width:100%;max-height:100%;object-fit:contain">';toast('🎨 Logo loaded')};r.readAsDataURL(f)});
+try{const b=JSON.parse(localStorage.getItem('snova-brand')||'null');if(b){if(b.primary)document.getElementById('brand-primary').value=b.primary;if(b.secondary)document.getElementById('brand-secondary').value=b.secondary;if(b.accent)document.getElementById('brand-accent').value=b.accent;if(b.font)document.getElementById('brand-font').value=b.font;if(b.tone)document.getElementById('brand-tone').value=b.tone;if(b.style){document.querySelectorAll('#style-chips .style-chip').forEach(c=>{c.classList.toggle('active',c.textContent===b.style)})}applyBrand()}}catch(err){}}
+function saveBrand(){const data={primary:document.getElementById('brand-primary').value,secondary:document.getElementById('brand-secondary').value,accent:document.getElementById('brand-accent').value,font:document.getElementById('brand-font').value,tone:document.getElementById('brand-tone').value,style:((document.querySelector('#style-chips .style-chip.active')||{}).textContent)||'Modern'};localStorage.setItem('snova-brand',JSON.stringify(data));applyBrand();toast('💾 Brand guidelines saved & applied')}
+function runReview(){const b=document.getElementById('run-review');if(!b)return;b.disabled=true;b.textContent='⏳ Reviewing...';setTimeout(()=>{b.disabled=false;b.textContent='✨ Run Review';toast('🤖 AI review complete — score '+currentScore+'/100')},1400)}
+function fixSuggestion(btn){const s=btn.closest('.suggestion');if(!s||s.classList.contains('sev-fixed'))return;s.classList.add('sev-fixed');btn.textContent='✓ Fixed with AI';btn.disabled=true;currentScore=Math.min(99,currentScore+2);setText('review-score',currentScore);const msg=s.querySelector('.sug-msg');toast('✨ Fixed: '+(msg?msg.textContent.slice(0,44)+'…':'suggestion'))}
+function initApp(){buildCatalog();buildDataFlows();renderBrief();buildPlan();updateHeaderTexts();
+document.querySelectorAll('#editor-canvas .editor-el').forEach(wireEditorEl);
+const canvas=document.getElementById('editor-canvas');if(canvas)canvas.onclick=()=>{document.querySelectorAll('#editor-canvas .editor-el').forEach(x=>x.classList.remove('selected'));selectedEl=null};
+bindProps();
+document.querySelectorAll('.cmd-suggestions button').forEach(b=>b.onclick=()=>{const i=document.querySelector('.cmd-bar input');i.value=b.textContent;execAI()});
+const send=document.querySelector('.cmd-bar .send-btn');if(send)send.onclick=execAI;
+const cmdInput=document.querySelector('.cmd-bar input');if(cmdInput)cmdInput.addEventListener('keydown',e=>{if(e.key==='Enter')execAI()});
+initUpload();initBrand();loadSettings();updateSettingsSummary()}
+initApp();
+showPage('home');
+</script>
+</body>
+</html>
