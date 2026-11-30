@@ -144,7 +144,7 @@ class ProviderRegistry {
 
     await textProvider.initialize({});
     await imageProvider.initialize({});
-    await visionProvider.initialize({});
+    await visionProvider.initialize();
 
     this.providers.set('text', textProvider);
     this.providers.set('image', imageProvider);
@@ -256,7 +256,7 @@ class ProviderRegistry {
     if (config.apiKey) {
       const { MockVisionProvider } = await import('./mock/mock-vision-provider');
       const p = new MockVisionProvider();
-      await p.initialize(config);
+      await p.initialize();
       return p;
     }
     return null;
@@ -279,7 +279,7 @@ class ProviderRegistry {
     }
     if (!this.providers.has('vision')) {
       const p = new MockVisionProvider();
-      await p.initialize({});
+      await p.initialize();
       this.providers.set('vision', p);
     }
   }

@@ -71,8 +71,6 @@ export class BriefParser {
    */
   async parseFromText(text: string): Promise<ParsedBrief> {
     // Extract key information from freeform text
-    const lines = text.split('\n').filter((l) => l.trim());
-
     const product: Product = {
       id: generateId(),
       name: this.extractField(text, ['product name', 'name', 'product']) || 'Untitled Product',
@@ -186,8 +184,8 @@ export class BriefParser {
     return '';
   }
 
-  private extractFeatures(text: string): Array<{ name: string; description: string; priority: number }> {
-    const features: Array<{ name: string; description: string; priority: number }> = [];
+  private extractFeatures(text: string): ProductFeature[] {
+    const features: ProductFeature[] = [];
     const featureSection = text.match(/features?[\s\S]*?(?=benefits?|$)/i);
     if (featureSection) {
       const lines = featureSection[0].split('\n').filter((l) => l.trim().includes(':') || l.trim().startsWith('-') || l.trim().startsWith('•'));
@@ -196,6 +194,7 @@ export class BriefParser {
         const [name, ...descParts] = cleaned.split(':');
         if (name) {
           features.push({
+            id: generateId(),
             name: name.trim(),
             description: descParts.join(':').trim() || '',
             priority: Math.max(1, 3 - idx),
@@ -206,8 +205,8 @@ export class BriefParser {
     return features;
   }
 
-  private extractBenefits(text: string): Array<{ name: string; explanation: string; priority: number }> {
-    const benefits: Array<{ name: string; explanation: string; priority: number }> = [];
+  private extractBenefits(text: string): ProductBenefit[] {
+    const benefits: ProductBenefit[] = [];
     const benefitSection = text.match(/benefits?[\s\S]*?(?=specifications?|$)/i);
     if (benefitSection) {
       const lines = benefitSection[0].split('\n').filter((l) => l.trim().includes(':') || l.trim().startsWith('-') || l.trim().startsWith('•'));
@@ -216,6 +215,7 @@ export class BriefParser {
         const [name, ...descParts] = cleaned.split(':');
         if (name) {
           benefits.push({
+            id: generateId(),
             name: name.trim(),
             explanation: descParts.join(':').trim() || '',
             priority: Math.max(1, 3 - idx),

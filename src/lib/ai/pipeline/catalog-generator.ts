@@ -20,6 +20,7 @@ import type {
   PageType,
   PageElement,
   VisualStyle,
+  VisualStrategy,
   ProductFeature,
   ProductBenefit,
 } from '@/types';
