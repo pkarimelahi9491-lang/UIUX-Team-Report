@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# next.js build output
+.next/
+out/
+build/
+
+# local env (secrets)
+.env
+.env*.local
+.dev.vars
+
+# tooling / agent state
+.freebuff/
+.cloud-attachments/
+*.log
+report/serve.log
+report/server.pid
+
+# word lock files and verification screenshots
+report/~$*
+report/preview-*.png
+
+# os junk
+.DS_Store
+Thumbs.db
+desktop.ini
