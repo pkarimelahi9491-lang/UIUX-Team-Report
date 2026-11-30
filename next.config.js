@@ -4,6 +4,16 @@ const nextConfig = {
   images: {
     domains: ['localhost'],
   },
+  async redirects() {
+    return [
+      // The site root shows the monthly progress report (public/monthly-report.html).
+      {
+        source: '/',
+        destination: '/monthly-report.html',
+        permanent: false,
+      },
+    ];
+  },
 };
 
 module.exports = nextConfig;
